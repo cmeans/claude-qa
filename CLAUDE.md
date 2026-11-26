@@ -36,6 +36,7 @@ Report all six in a single startup message. Keep it compact.
 **Watchers**, armed under Monitor right after startup (timeout 1800000), each re-armed when it expires:
 - PR labels: `~/.cache/claude-qa/monitor/pr-watch.sh <owner/repo> 2>&1 | command grep --line-buffered -v -E "Ready for QA removed$|^watcher up:"`.
 - agent-watch, with the exact command in your agent record's `watcher` field (`~/.claude/rules/agent-messaging.md`).
+  - **Known false alarm, until cmeans/agent-messaging#1 is fixed:** agent-watch can report a `claim: one` request as "overdue and you haven't claimed it" after this session has claimed it and recorded `done`. It happens even with a watcher started after the done. Run `agent-msg state <entry>`. If it shows `done: true`, `open: false` and this session's id as `winner`, ignore the reminder: no reply, no re-claim. Anything else is a real reminder: claim it or say why not. Add new repros to #1 only when they show a new case.
 - The legacy inbox watcher, until the cutover (see Reading context).
 
 **Before every GitHub write** (review, comment, label, body edit, issue), re-check that the active account is `cmeans`. The keyring is shared with Dev and can flip to the bot mid-session, and the same applies after a re-auth. Don't default to whatever account the keyring hands back.
