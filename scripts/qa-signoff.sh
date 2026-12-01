@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: qa-signoff.sh <pr> <sha7> "<audit comment>" <owner/repo>  -- final act of a passing round.
 #        qa-signoff.sh --test                                -- send one test notification only.
-# Checks the live head, labels, CI and QA checkboxes (none unticked, except step numbers
+# Checks the live head, draft state, labels, CI and QA checkboxes (none unticked, except step numbers
 # listed in QA_UNTICKED_OK), posts the audit comment, moves QA Active to
 # Ready for QA Signoff, then notifies through ntfy. Exit 0 = done, 1 = refused, nothing changed
 # on the label, 3 = labeled, but the notification failed: tell the maintainer.
@@ -28,9 +28,9 @@ pr=$1; sha=$2; comment=$3; repo=$4
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "REFUSED: repo must be owner/name, got '$repo'"; exit 1; }
 [ "$(gh api user --jq .login)" = "cmeans" ] || { echo "REFUSED: not the cmeans account"; exit 1; }
 
-state=$(gh pr view "$pr" --repo "$repo" --json state,headRefOid,mergeable,labels \
-  --jq '"\(.state)|\(.mergeable)|\(.headRefOid[0:7])|" + ([.labels[].name] | join(","))')
-IFS='|' read -r st mergeable head labels <<<"$state"
+state=$(gh pr view "$pr" --repo "$repo" --json state,isDraft,headRefOid,mergeable,labels \
+  --jq '"\(.state)|\(.isDraft)|\(.mergeable)|\(.headRefOid[0:7])|" + ([.labels[].name] | join(","))')
+IFS='|' read -r st draft mergeable head labels <<<"$state"
 has() { case ",$labels," in *",$1,"*) return 0;; *) return 1;; esac; }
 # Step numbers of unticked QA boxes ("N. - [ ]") in the live body, minus any in
 # QA_UNTICKED_OK (space-separated step numbers left open on purpose, e.g. a step for Muse).
@@ -44,6 +44,7 @@ unticked() {
 }
 why=""
 [ "$st" = OPEN ] || why="state is $st"
+[ "$draft" = false ] || why="${why:+$why; }PR is a draft"
 [ "$head" = "$sha" ] || why="${why:+$why; }head is $head, not $sha"
 has "QA Active" || why="${why:+$why; }no QA Active"
 for l in "Dev Active" "QA Invalidated" "CI Failed" "Merge conflict"; do
@@ -60,10 +61,10 @@ gh pr comment "$pr" --repo "$repo" --body "$comment" >/dev/null
 
 # The comment took a moment: last look at the head and QA Active, then the label.
 [ "$(gh api user --jq .login)" = "cmeans" ] || { echo "REFUSED: not the cmeans account"; exit 1; }
-again=$(gh pr view "$pr" --repo "$repo" --json headRefOid,labels \
-  --jq '.headRefOid[0:7] + "|" + ([.labels[].name] | join(","))')
+again=$(gh pr view "$pr" --repo "$repo" --json isDraft,headRefOid,labels \
+  --jq '.headRefOid[0:7] + "|" + (.isDraft|tostring) + "|" + ([.labels[].name] | join(","))')
 case "$again" in
-  "$sha|"*QA\ Active*) ;;
+  "$sha|false|"*QA\ Active*) ;;
   *) echo "REFUSED before the label: $again (the audit comment is already posted)"; exit 1;;
 esac
 open=$(unticked)
