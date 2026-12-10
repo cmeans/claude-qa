@@ -85,7 +85,7 @@ Dev and QA run as sessions on the same machine, so they can message each other d
    - **No anchoring:** form these findings before rereading earlier rounds or Dev's notes, then mark each New, Known-open or Regressed.
    - **Reporting:** in the review, tag each finding by lens or perspective (`[B]`, `[persp: model-as-user]`) and mark it Reproduced or Read. Add the line `Diff-mode: lenses A-E, perspective <X> gave <p>, variants checked: <n>`, where `<p>` is how many findings the perspective produced (0 included). A finding in code the PR didn't touch, and doesn't make worse, is a follow-up issue, not a QA failure.
 5. **Post formal review** — `gh pr review` (use `--comment` since you share the repo owner identity)
-6. **Check PR checkboxes** — tick each one in the PR body as soon as its step passes, not batched at the end (`scripts/tick.sh <pr> <owner/repo> <step numbers...>` in this repo)
+6. **Check PR checkboxes** — tick each one in the PR body as soon as its step passes, not batched at the end (`scripts/tick.sh <pr> <owner/repo> <boxes...>` in this repo: `3` is step 3, `p2` the second plain `- [ ]` box; with no boxes it lists them)
 7. **Clean up** — tear down test infrastructure (QA databases, containers)
 
 ## Test infrastructure
