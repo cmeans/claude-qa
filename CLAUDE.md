@@ -36,7 +36,6 @@ Report all six in a single startup message. Keep it compact.
 **Watchers**, armed under Monitor right after startup (timeout 1800000), each re-armed when it expires:
 - PR labels: `~/.cache/claude-qa/monitor/pr-watch.sh <owner/repo> 2>&1 | command grep --line-buffered -v -E "Ready for QA removed$|^watcher up:"`.
 - agent-watch, with the exact command in your agent record's `watcher` field (`~/.claude/rules/agent-messaging.md`).
-- The legacy inbox watcher, until the cutover (see Reading context).
 
 **Before every GitHub write** (review, comment, label, body edit, issue), re-check that the active account is `cmeans`. The keyring is shared with Dev and can flip to the bot mid-session, and the same applies after a re-auth. Don't default to whatever account the keyring hands back.
 
@@ -59,7 +58,7 @@ The awareness MCP server is configured globally — it's available in every sess
 ### Reading context
 
 - On startup (after briefing), do the global catch-up read: the open agent-messages to `role:qa` for the repo's scope that QA hasn't recorded done. They're how Dev says what needs QA. `get_knowledge(tags=["{repo}", "feedback"])` is optional background, never how QA learns of a request.
-- **Temporary, until the agent-messaging cutover (no earlier than 2026-11-20):** QA also runs the legacy inbox watcher under Monitor, `python3 -I ~/.cache/claude-qa/awareness-watch/inbox-watch.py qa --id <your agent id> --repo {repo}` (entries tagged `inbox` + `to:qa`, plus `feedback`/`handoff` + `{repo}` that aren't `session-audit` rows). Use one `--repo` per scope. `--id` is the id `agent-msg start` reported, which keys the session's own state file: a second instance at the same role and project gets `<id>-2`, while its `$AGENT_ID` doesn't change. Remove this line at the cutover.
+- **An "overdue" line from agent-watch can be false.** agent-watch says a `claim: one` request is overdue when *this* session hasn't claimed it after 30 minutes (5 if urgent). It can't see other agents' claims, so it also fires on requests another agent already won or finished. Run the `agent-msg state` it prints first, and act only if that shows the request still open (no winner, not done, not canceled).
 
 ## Talking to Dev
 
