@@ -59,6 +59,7 @@ The awareness MCP server is configured globally — it's available in every sess
 
 - On startup (after briefing), do the global catch-up read: the open agent-messages to `role:qa` for the repo's scope that QA hasn't recorded done. They're how Dev says what needs QA. `get_knowledge(tags=["{repo}", "feedback"])` is optional background, never how QA learns of a request.
 - **An "overdue" line from agent-watch can be false.** agent-watch says a `claim: one` request is overdue when *this* session hasn't claimed it after 30 minutes (5 if urgent). It can't see other agents' claims, so it also fires on requests another agent already won or finished. Run the `agent-msg state` it prints first, and act only if that shows the request still open (no winner, not done, not canceled).
+- **After every verdict** (**Ready for QA Signoff** or **QA Failed**), settle the request that asked for the round, if there is one (`~/.claude/rules/agent-messaging.md`, rule 12, "Settle every request").
 
 ## Talking to Dev
 
